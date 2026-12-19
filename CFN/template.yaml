@@ -1,0 +1,89 @@
+#######
+
+# The following YAML configures an
+# Apache Kafka cluster using CloudFormation.
+
+# Resources:
+# https://www.simplilearn.com/tutorials/aws-tutorial/aws-cloudformation
+# https://github.com/aws-cloudformation/aws-cloudformation-templates/blob/main/EC2/EC2InstanceWithSecurityGroupSample.yaml
+# https://github.com/tonibtech/aws_networking/blob/master/CloudFormation/apache%20http%20server/base-vpc.yaml
+
+
+# 1. Format version
+AWSTemplateFormatVersion: 
+  '2010-09-09'
+
+# 2. Description
+Description:
+  Apache Kafka cluster on AWS using CloudFormation
+
+# 3. Metadata
+Metadata:
+  License: Apache-2.0
+
+# 4. Parameters (optional)
+# basically variable definitions
+# that can be referenced later.
+Parameters:
+  # CIDR of VPC
+  NetworkCIDR:
+    Description: CIDR of the new VPC
+    Type: String
+    Default: 10.0.0.0/16
+    
+  # CIDR of new subnet within this VPC
+  SubnetCIDR:
+    Description: CIDR of the new subnet within this VPC
+    Type: String
+    Default: 10.0.1.0/24 
+
+  # KeyName:
+  #   Description: Name of an existing EC2 KeyPair to enable SSH access to the instance
+  #   Type: AWS::EC2::KeyPair::KeyName
+  #   ConstraintDescription: must be the name of an existing EC2 KeyPair.
+
+  InstanceType:
+    Description: EC2 instance type
+    Type: String
+    Default: t3.small
+
+  # https://stackoverflow.com/questions/55479945/cloudformation-always-use-latest-ami
+  LatestAmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/amzn2-ami-hvm-x86_64-gp2
+
+# 5. Mappings (optional)
+# 6. Conditions (optional)
+# 7. Transform (optional)
+# 8. Resources (required)
+Resources:
+  EC2InstanceProducer:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: !Ref InstanceType
+      #KeyName: !Ref KeyName
+      ImageId: !Ref LatestAmiId
+
+  EC2InstanceConsumer:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: !Ref InstanceType
+      #KeyName: !Ref KeyName
+      ImageId: !Ref LatestAmiId
+
+
+# 9. Output
+Outputs:
+  ProducerId:
+    Description: ID of Producer instance
+    Value: !Ref EC2InstanceProducer
+
+  ConsumerId:
+    Description: ID of Consumer instance
+    Value: !Ref EC2InstanceConsumer
+
+  ProducerPrivateIp:
+    Value: !GetAtt EC2InstanceProducer.PrivateIp
+
+  ConsumerPrivateIp:
+    Value: !GetAtt EC2InstanceConsumer.PrivateIp
