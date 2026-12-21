@@ -4,12 +4,10 @@
 # Apache Kafka cluster using CloudFormation.
 
 # 1. Format version
-AWSTemplateFormatVersion: 
-  '2010-09-09'
+AWSTemplateFormatVersion: "2010-09-09"
 
 # 2. Description
-Description:
-  Apache Kafka cluster on AWS using CloudFormation
+Description: Apache Kafka cluster on AWS using CloudFormation
 
 # 3. Metadata
 Metadata:
@@ -24,18 +22,18 @@ Parameters:
     Description: CIDR of the new VPC
     Type: String
     Default: 10.0.0.0/16
-    
+
   # CIDR of new public subnet within this VPC
   PublicSubnetCIDR:
     Description: CIDR of the new public subnet within this VPC
     Type: String
     Default: 10.0.1.0/24
-    
+
   # CIDR of new private subnet within this VPC
   PrivateSubnetCIDR:
     Description: CIDR of the new private subnet within this VPC
     Type: String
-    Default: 10.0.2.0/24 
+    Default: 10.0.2.0/24
 
   # KeyName:
   #   Description: Name of an existing EC2 KeyPair to enable SSH access to the instance
@@ -51,7 +49,7 @@ Parameters:
   LatestAmiId:
     Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
     Default: /aws/service/ami-amazon-linux-latest/amzn2-ami-hvm-x86_64-gp2
-    
+
   VPCName:
     Description: The name of the VPC being created.
     Type: String
@@ -90,7 +88,6 @@ Resources:
   #         tar -xzf kafka_2.13-4.4.0.tgz
   #         mv kafka_2.13-4.4.0 kafka
 
-
   # EC2InstanceConsumer:
   #   Type: AWS::EC2::Instance
   #   Properties:
@@ -122,14 +119,15 @@ Resources:
     Type: AWS::EC2::Instance
     # ensure networking is complete before
     # trying to download kafka
-    DependsOn: 
+    DependsOn:
       - PublicRoute
       - PublicSubnetRouteTableAssociation0
       - PrivateSubnetRouteTableAssociation0
       - InboundHTTPNACLEntry
       - OutboundNACLEntry
       - PublicSubnetNACLAssociation0
-      - PrivateSubnetRouteTableAssociation0
+      - PrivateSubnetNACLAssociation0
+      - PrivateRouteToInternet0
 
     Properties:
       InstanceType: !Ref InstanceType
@@ -162,7 +160,7 @@ Resources:
     Type: AWS::IAM::Role
     Properties:
       AssumeRolePolicyDocument:
-        Version: '2012-10-17'
+        Version: "2012-10-17"
         Statement:
           - Effect: Allow
             Principal:
@@ -186,13 +184,13 @@ Resources:
       GroupDescription: SG to allow SSH access via port 22
       SecurityGroupIngress:
         - IpProtocol: tcp
-          FromPort: '22'
-          ToPort: '22'
-          CidrIp: '0.0.0.0/0'
+          FromPort: "22"
+          ToPort: "22"
+          CidrIp: "0.0.0.0/0"
       Tags:
         - Key: Name
           Value: SSH-SG
-      
+
   VPC:
     Type: AWS::EC2::VPC
     Properties:
@@ -326,7 +324,6 @@ Resources:
       RuleAction: allow
       CidrBlock: 0.0.0.0/0
 
-
   OutboundNACLEntry:
     Type: AWS::EC2::NetworkAclEntry
     Properties:
@@ -336,7 +333,6 @@ Resources:
       Egress: true
       RuleAction: allow
       CidrBlock: 0.0.0.0/0
-
 
   PublicSubnetNACLAssociation0:
     Type: AWS::EC2::SubnetNetworkAclAssociation
@@ -387,7 +383,6 @@ Resources:
     Properties:
       SubnetId: !Ref PrivateSubnet0
       RouteTableId: !Ref PrivateRouteTable0
-
 
 # 9. Output
 Outputs:
