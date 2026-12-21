@@ -1,7 +1,7 @@
 import aws_cdk as cdk
 import aws_cdk.aws_ec2 as ec2
 import aws_cdk.aws_iam as iam
-from aws_cdk import Stack
+from aws_cdk import Fn, Stack
 from constructs import Construct
 
 """
@@ -313,7 +313,7 @@ class KafkaStack3Stack(Stack):
             destination_cidr_block="0.0.0.0/0",
             gateway_id=internetGateway.ref,
         )
-        publicRoute.add_dependency(internetGatewayAttachment)
+        publicRoute.add_resource_dependency(internetGatewayAttachment)
 
         publicSubnetNaclAssociation0 = ec2.CfnSubnetNetworkAclAssociation(
             self,
@@ -329,6 +329,22 @@ class KafkaStack3Stack(Stack):
             route_table_id=publicRouteTable.ref,
         )
 
+        # user data script
+        user_data_script = Fn.base64("""
+          #!/bin/bash
+          exec > /var/log/user-data.log 2>&1
+          echo "hello world"
+          echo "updating yum"
+          sudo yum update -y
+          echo "installing java"
+          sudo yum install -y java-17-amazon-corretto wget tar
+          echo "downloading + extracting kafka"
+          sudo wget https://archive.apache.org/dist/kafka/4.4.0/kafka_2.13-4.4.0.tgz
+          tar -xzf kafka_2.13-4.4.0.tgz
+          mkdir kafka
+          cp -r /kafka_2.13-4.4.0/* kafka/
+        """)
+
         ec2InstanceBroker = ec2.CfnInstance(
             self,
             "EC2InstanceBroker",
@@ -339,15 +355,8 @@ class KafkaStack3Stack(Stack):
             security_group_ids=[
                 securityGroup.ref,
             ],
+            user_data=user_data_script,
         )
-        ec2InstanceBroker.add_dependency(publicRoute)
-        ec2InstanceBroker.add_dependency(publicSubnetRouteTableAssociation0)
-        ec2InstanceBroker.add_dependency(privateSubnetRouteTableAssociation0)
-        ec2InstanceBroker.add_dependency(inboundHttpnaclEntry)
-        ec2InstanceBroker.add_dependency(outboundNaclEntry)
-        ec2InstanceBroker.add_dependency(publicSubnetNaclAssociation0)
-        ec2InstanceBroker.add_dependency(privateSubnetRouteTableAssociation0)
-
         privateRouteToInternet0 = ec2.CfnRoute(
             self,
             "PrivateRouteToInternet0",
@@ -355,6 +364,15 @@ class KafkaStack3Stack(Stack):
             destination_cidr_block="0.0.0.0/0",
             nat_gateway_id=natGateway0.ref,
         )
+
+        ec2InstanceBroker.add_resource_dependency(publicRoute)
+        ec2InstanceBroker.add_resource_dependency(publicSubnetRouteTableAssociation0)
+        ec2InstanceBroker.add_resource_dependency(privateSubnetRouteTableAssociation0)
+        ec2InstanceBroker.add_resource_dependency(inboundHttpnaclEntry)
+        ec2InstanceBroker.add_resource_dependency(outboundNaclEntry)
+        ec2InstanceBroker.add_resource_dependency(publicSubnetNaclAssociation0)
+        ec2InstanceBroker.add_resource_dependency(privateSubnetNaclAssociation0)
+        ec2InstanceBroker.add_resource_dependency(privateRouteToInternet0)
 
         # Outputs
         """

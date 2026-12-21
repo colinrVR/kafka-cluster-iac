@@ -2,6 +2,21 @@
 This repo contains an Apache Kafka cluster implementation in 3 languages, per the Associate Accelerator Program Phase 2 Assignment.
 
 # Quickstart
+
+## CloudFormation
+1. `aws cloudformation deploy --template-file CFN/template.yaml --stack-name kafka-cfn --capabilities CAPABILITY_IAM`
+
+## Python CDK
+See CDK internal readme for how to generate the CloudFormation template from the CDK code.
+1. `cd CDK/kafka-stack-3`
+2. `.venv/Scripts/activate.bat`
+3. `cdk bootstrap --profile <my-profile>` once per account per region`
+4. `cdk diff --profile <my-profile>`
+5. `cdk deploy`
+
+remove stack: `cdk destroy --profile <my-profile>`
+
+# Demo
 1. Open a EC2 SSM Session Manager Console terminal session:
 2. Execute the following commands (once per fresh installation).
 ```bash
