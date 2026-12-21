@@ -62,8 +62,75 @@ Parameters:
 # 7. Transform (optional)
 # 8. Resources (required)
 Resources:
-  EC2InstanceProducer:
+  # EC2InstanceProducer:
+  #   Type: AWS::EC2::Instance
+  #   Properties:
+  #     InstanceType: !Ref InstanceType
+  #     #KeyName: !Ref KeyName
+  #     ImageId: !Ref LatestAmiId
+  #     SubnetId: !Ref PrivateSubnet0
+  #     IamInstanceProfile: !Ref KafkaInstanceProfile
+  #     SecurityGroupIds:
+  #       - !Ref SecurityGroup
+  #     # TODO make this a common param
+  #     UserData:
+  #       Fn::Base64: |
+  #         #!/bin/bash
+
+  #         exec > >(tee /var/log/user-data.log /dev/console) 2>&1
+  #         cat /etc/os-release
+
+  #         echo "hello world"
+  #         echo "updating yum"
+  #         sudo yum update -y
+  #         echo "installing java"
+  #         sudo yum install -y java-17-amazon-corretto wget tar
+  #         echo "downloading + extracting kafka"
+  #         wget https://archive.apache.org/dist/kafka/4.4.0/kafka_2.13-4.4.0.tgz
+  #         tar -xzf kafka_2.13-4.4.0.tgz
+  #         mv kafka_2.13-4.4.0 kafka
+
+
+  # EC2InstanceConsumer:
+  #   Type: AWS::EC2::Instance
+  #   Properties:
+  #     InstanceType: !Ref InstanceType
+  #     #KeyName: !Ref KeyName
+  #     ImageId: !Ref LatestAmiId
+  #     SubnetId: !Ref PrivateSubnet0
+  #     IamInstanceProfile: !Ref KafkaInstanceProfile
+  #     SecurityGroupIds:
+  #       - !Ref SecurityGroup
+  #     UserData:
+  #       Fn::Base64: |
+  #         #!/bin/bash
+
+  #         exec > >(tee /var/log/user-data.log /dev/console) 2>&1
+  #         cat /etc/os-release
+
+  #         echo "hello world"
+  #         echo "updating yum"
+  #         sudo yum update -y
+  #         echo "installing java"
+  #         sudo yum install -y java-17-amazon-corretto wget tar
+  #         echo "downloading + extracting kafka"
+  #         wget https://archive.apache.org/dist/kafka/4.4.0/kafka_2.13-4.4.0.tgz
+  #         tar -xzf kafka_2.13-4.4.0.tgz
+  #         mv kafka_2.13-4.4.0 kafka
+
+  EC2InstanceBroker:
     Type: AWS::EC2::Instance
+    # ensure networking is complete before
+    # trying to download kafka
+    DependsOn: 
+      - PublicRoute
+      - PublicSubnetRouteTableAssociation0
+      - PrivateSubnetRouteTableAssociation0
+      - InboundHTTPNACLEntry
+      - OutboundNACLEntry
+      - PublicSubnetNACLAssociation0
+      - PrivateSubnetRouteTableAssociation0
+
     Properties:
       InstanceType: !Ref InstanceType
       #KeyName: !Ref KeyName
@@ -72,7 +139,6 @@ Resources:
       IamInstanceProfile: !Ref KafkaInstanceProfile
       SecurityGroupIds:
         - !Ref SecurityGroup
-      # TODO make this a common param
       UserData:
         Fn::Base64: |
           #!/bin/bash
@@ -86,32 +152,10 @@ Resources:
           echo "installing java"
           sudo yum install -y java-17-amazon-corretto wget tar
           echo "downloading + extracting kafka"
-          wget https://archive.apache.org/dist/kafka/4.4.0/kafka_2.13-4.4.0.tgz
+          sudo wget https://archive.apache.org/dist/kafka/4.4.0/kafka_2.13-4.4.0.tgz
           tar -xzf kafka_2.13-4.4.0.tgz
-          cd kafka_2.13-4.4.0
-
-
-  EC2InstanceConsumer:
-    Type: AWS::EC2::Instance
-    Properties:
-      InstanceType: !Ref InstanceType
-      #KeyName: !Ref KeyName
-      ImageId: !Ref LatestAmiId
-      SubnetId: !Ref PrivateSubnet0
-      IamInstanceProfile: !Ref KafkaInstanceProfile
-      SecurityGroupIds:
-        - !Ref SecurityGroup
-
-  EC2InstanceBroker:
-    Type: AWS::EC2::Instance
-    Properties:
-      InstanceType: !Ref InstanceType
-      #KeyName: !Ref KeyName
-      ImageId: !Ref LatestAmiId
-      SubnetId: !Ref PrivateSubnet0
-      IamInstanceProfile: !Ref KafkaInstanceProfile
-      SecurityGroupIds:
-        - !Ref SecurityGroup
+          mkdir kafka
+          cp -r /kafka_2.13-4.4.0/* kafka/
 
   # IAM Role for EC2
   KafkaEC2Role:
@@ -347,19 +391,26 @@ Resources:
 
 # 9. Output
 Outputs:
-  ProducerId:
-    Description: ID of Producer instance
-    Value: !Ref EC2InstanceProducer
+  # ProducerId:
+  #   Description: ID of Producer instance
+  #   Value: !Ref EC2InstanceProducer
 
-  ConsumerId:
+  # ConsumerId:
+  #   Description: ID of Consumer instance
+  #   Value: !Ref EC2InstanceConsumer
+
+  BrokerId:
     Description: ID of Consumer instance
-    Value: !Ref EC2InstanceConsumer
+    Value: !Ref EC2InstanceBroker
 
-  ProducerPrivateIp:
-    Value: !GetAtt EC2InstanceProducer.PrivateIp
+  # ProducerPrivateIp:
+  #   Value: !GetAtt EC2InstanceProducer.PrivateIp
 
-  ConsumerPrivateIp:
-    Value: !GetAtt EC2InstanceConsumer.PrivateIp
+  # ConsumerPrivateIp:
+  #   Value: !GetAtt EC2InstanceConsumer.PrivateIp
+
+  BrokerPrivateIp:
+    Value: !GetAtt EC2InstanceBroker.PrivateIp
 
   VPCId:
     Description: VPCId of VPC

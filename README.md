@@ -1,13 +1,81 @@
 # Apache Kafka Cluster
 This repo contains an Apache Kafka cluster implementation in 3 languages, per the Associate Accelerator Program Phase 2 Assignment.
 
+# Quickstart
+1. Open a EC2 SSM Session Manager Console terminal session:
+2. Execute the following commands (once per fresh installation).
+```bash
+cd /kafka
+KAFKA_CLUSTER_ID="$(bin/kafka-storage.sh random-uuid)"
+bin/kafka-storage.sh format --standalone -t $KAFKA_CLUSTER_ID -c config/server.properties
+sudo bin/kafka-server-start.sh config/server.properties
+```
+3. Open another terminal session. This will be the producer. Create a topic:
+`cd /kafka`
+`bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --topic hello-world --partitions 1 --replication-factor 1`
+
+4. verify the topic:
+`bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic hello-world`
+
+5. In the producer terminal:
+`bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic hello-world`
+
+6. type some test messages, pressing Enter after each
+
+7. Open another terminal session. This will be the consumer.
+`cd /kafka`
+`bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic hello-world --from-beginning`
+
 # Notes
 
-- Q: why do I need a keypair?
+- adding `sudo` allowed the user-data commands to work
 
 # Useful Commands
 `aws sts get-caller-identity --profile <profile-name>`
 
 `uvx cfn-lint CFN/template.yaml`
 
+Note: outdated once IAM resources are created
 `aws cloudformation deploy --template-file CFN/template.yaml --stack-name ec2-check-1`
+
+`aws cloudformation deploy --template-file CFN/template.yaml --stack-name kafka-cfn --capabilities CAPABILITY_IAM`
+
+`aws ssm describe-instance-information --query "InstanceInformationList[].{InstanceId:InstanceId, Status:PingStatus, OS:PlatformName, Version:PlatformVersion}" --output table`
+
+```bash
+    aws ec2 describe-instances --filters "Name=instance-state-name,Values=running" --query 'Reservations[].Instances[].{InstanceId:InstanceId, Profile:IamInstanceProfile.Arn,PrivateIP:PrivateIpAddress,PublicIP:PublicIpAddress,Vpc:VpcId,Subnet:SubnetId,IMDS:MetadataOptions.HttpEndpoint}' --output table
+```
+
+generate change set - preview infra changes without applying them
+`aws cloudformation deploy --template-file CFN/template.yaml --stack-name kafka-cfn --capabilities CAPABILITY_IAM --no-execute-changeset`
+
+apply change set
+`aws cloudformation execute-change-set --change-set-name arn:aws:cloudformation:us
+-east-1:909698979753:changeSet/awscli-cloudformation-package-deploy-1797784345/c8c7
+3d60-718e-4517-9337-7eaeaec726a4`
+
+`aws ssm describe-instance-information --query 'InstanceInformationList[].{InstanceId:InstanceId,Status:PingStatus,OS:PlatformName}' --output table`
+
+`aws ec2 describe-instances --filters "Name=instance-state-name,Values=running" --query 'Reservations[].Instances[].{ID:InstanceId,Subnet:SubnetId,IAM:IamInstanceProfile.Arn,SG:SecurityGroups[].GroupId,IMDS:MetadataOptions.HttpEndpoint}' --output table`
+
+`aws ssm describe-instance-information --output table`
+
+`aws cloudformation update-stack --help`
+
+```bash
+KAFKA_CLUSTER_ID="$(bin/kafka-storage.sh random-uuid)"
+bin/kafka-storage.sh format --standalone -t $KAFKA_CLUSTER_ID -c config/server.properties
+sudo bin/kafka-server-start.sh config/server.properties
+
+```
+
+find kafka
+`sudo find / -type f -name "kafka_2.13-4.4.0.tgz" 2>/dev/null`
+
+# Resources
+- https://www.simplilearn.com/tutorials/aws-tutorial/aws-cloudformation
+- https://github.com/aws-cloudformation/aws-cloudformation-templates/blob/main/EC2/EC2InstanceWithSecurityGroupSample.yaml
+- https://github.com/tonibtech/aws_networking/blob/master/CloudFormation/apache%20http%20server/base-vpc.yaml
+- https://medium.com/@shivaedu33/self-hosting-apache-kafka-on-ec2-using-kraft-mode-with-a-domain-ccd65faca3dd
+- https://cloudkatha.com/attach-an-iam-role-to-an-ec2-instance-with-cloudformation/
+- https://dev.to/sagarlakshmipathy/apache-kafka-on-amazon-linux-ec2-579j
