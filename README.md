@@ -4,7 +4,7 @@ This repo contains an Apache Kafka cluster implementation in 3 languages, per th
 # Quickstart
 
 ## CloudFormation
-1. `aws cloudformation deploy --template-file CFN/template.yaml --stack-name kafka-cfn --capabilities CAPABILITY_IAM`
+1. `aws cloudformation deploy --template-file CFN/template.yaml --stack-name kafka-cfn --capabilities CAPABILITY_IAM --profile <my-profile>`
 
 ## Python CDK
 See CDK internal readme for how to generate the CloudFormation template from the CDK code.
@@ -15,6 +15,16 @@ See CDK internal readme for how to generate the CloudFormation template from the
 5. `cdk deploy`
 
 remove stack: `cdk destroy --profile <my-profile>`
+
+## Terraform
+1. `export AWS_PROFILE=<my-profile>`
+2. `terraform init`
+3. `terraform fmt -recursive`
+4. `terraform validate`
+5. `terraform plan`
+6. `terraform apply`
+
+`terraform destroy`
 
 # Demo
 1. Open a EC2 SSM Session Manager Console terminal session:
@@ -44,6 +54,9 @@ sudo bin/kafka-server-start.sh config/server.properties
 # Notes
 
 - adding `sudo` allowed the user-data commands to work
+
+- in CloudFormation/CDK, AWS creates a default allow-all outbound rule for security groups.
+- in Terraform, the default outbound rule is removed. Thus, one must be defined to allow for SSM access.
 
 # Useful Commands
 `aws sts get-caller-identity --profile <profile-name>`
@@ -86,6 +99,24 @@ sudo bin/kafka-server-start.sh config/server.properties
 
 find kafka
 `sudo find / -type f -name "kafka_2.13-4.4.0.tgz" 2>/dev/null`
+
+verify deployed iam perms
+`aws iam list-attached-role-policies --role-name kafka_ec2_role --profile AWSAdministratorAccess-909698979753`
+
+verify IAM instance profile contains correct role
+`aws iam get-instance-profile --instance-profile-name KafkaInstanceProfile --profile AWSAdministratorAccess-909698979753 --query 'InstanceProfile.Roles[].RoleName'`
+
+verify trust policy
+`aws iam get-role --role-name kafka_ec2_role --profile AWSAdministratorAccess-909698979753 --query 'Role.AssumeRolePolicyDocument'`
+
+verify EC2 instance profile attachment
+`aws ec2 describe-instances --instance-ids i-0d59c1cd3449a429b --profile AWSAdministratorAccess-909698979753 --query 'Reservations[0].Instances[0].IamInstanceProfile'`
+
+verify NAT gateway availability
+`aws ec2 describe-nat-gateways --profile AWSAdministratorAccess-909698979753 --filter "Name=vpc_id,Values=vpc-07391e9df1b8f4205" --query 'NatGateways[].{ID:NatGatewayId,State:State,Subnet:SubnetId}' --output table`
+
+verify EC2 sec group
+`aws ec2 describe-security-groups --group-ids sg-06fad6e3733038e06 --profile AWSAdministratorAccess-909698979753 --query 'SecurityGroups[].{Ingress:ipPermissions,Egress:IpPermissionsEgress}'`
 
 # Resources
 - https://www.simplilearn.com/tutorials/aws-tutorial/aws-cloudformation

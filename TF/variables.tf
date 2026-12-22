@@ -31,9 +31,3 @@ variable "vpc_name" {
   type        = string
   default     = "VPC Public and Private with NAT"
 }
-
-variable "ami_id" {
-  description = "latest AMI ID"
-  type        = string
-  default     = "/aws/service/ami-amazon-linux-latest/amzn2-ami-hvm-x86_64-gp2"
-}

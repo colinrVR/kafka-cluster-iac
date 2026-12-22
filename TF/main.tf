@@ -80,37 +80,86 @@ module "security_group" {
       description = "SG to allow SSH access via port 22"
     }
   }
-}
-
-# IAM role
-module "kafka_iam_role" {
-  source                  = "terraform-aws-modules/iam/aws//modules/iam-role"
-  name                    = "KafkaInstanceRole"
-  create_instance_profile = true
-  trust_policy_permissions = {
-    EC2 = {
-      actions = ["sts:AssumeRole"]
-      principals = [{
-        type        = "Service"
-        identifiers = ["ec2.amazonaws.com"]
-      }]
-    }
-
-    policies = {
-      SSM = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+  egress_rules = {
+    https = {
+      ip_protocol = "tcp"
+      from_port   = 443
+      to_port     = 443
+      cidr_ipv4   = "0.0.0.0/0"
     }
   }
 }
 
+# IAM role
+# module "iam_role" {
+#   source                  = "terraform-aws-modules/iam/aws//modules/iam-role"
+#   name                    = "KafkaInstanceRole"
+#   create_instance_profile = true
+#   trust_policy_permissions = {
+#     EC2 = {
+#       actions = ["sts:AssumeRole"]
+#       principals = [{
+#         type        = "Service"
+#         identifiers = ["ec2.amazonaws.com"]
+#       }]
+#     }
+
+#     policies = {
+#       SSM = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+#     }
+#   }
+# }
+
+resource "aws_iam_role" "kafka_ec2_role" {
+  name = "kafka_ec2_role"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Service = "ec2.amazonaws.com"
+      }
+      Action = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "kafka_ssm" {
+  role       = aws_iam_role.kafka_ec2_role.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+resource "aws_iam_instance_profile" "kafka" {
+  name = "KafkaInstanceProfile"
+  role = aws_iam_role.kafka_ec2_role.name
+}
+
+data "aws_ami" "amzn-linux-2023-ami" {
+  most_recent = true
+  owners      = ["amazon"]
+
+  filter {
+    name   = "name"
+    values = ["al2023-ami-2023.*-x86_64"]
+  }
+}
+
+# variable "ami_id" {
+#   description = "latest AMI ID"
+#   type        = string
+#   default     = "/aws/service/ami-amazon-linux-latest/amzn2-ami-hvm-x86_64-gp2"
+# }
+
+
 # EC2 Instance
 resource "aws_instance" "kafka_instance" {
-  ami           = var.ami_id
+  ami           = data.aws_ami.amzn-linux-2023-ami.id
   instance_type = var.instance_type
 
   subnet_id              = module.vpc.private_subnets[0]
   vpc_security_group_ids = [module.security_group.id]
 
-  iam_instance_profile = module.kafka_iam_role.instance_profile_name
+  iam_instance_profile = aws_iam_instance_profile.kafka.name
 
   user_data_base64 = base64encode(<<-EOF
     #!/bin/bash
@@ -130,32 +179,10 @@ resource "aws_instance" "kafka_instance" {
   EOF
   )
 
-  depends_on = [module.vpc, module.security_group]
+  depends_on = [module.vpc, module.security_group, aws_iam_role_policy_attachment.kafka_ssm]
 }
 
-# resource "aws_iam_role" "kafka_ec2_role" {
-#   name = "kafka_ec2_role"
-#   assume_role_policy = jsonencode({
-#     Version = "2012-10-17"
-#     Statement = [{
-#       Effect = "Allow"
-#       Principal = {
-#         Service = "ec2.amazonaws.com"
-#       }
-#       Action = "sts:AssumeRole"
-#     }]
-#   })
-# }
 
-# resource "aws_iam_role_policy_attachment" "kafka_ssm" {
-#   role       = aws_iam_role.kafka_ec2_role.name
-#   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
-# }
-
-# resource "aws_iam_instance_profile" "kafka" {
-#   name = "KafkaInstanceProfile"
-#   role = aws_iam_role.kafka_ec2_role.name
-# }
 
 # Internet Gateway
 # resource "aws_internet_gateway" "kafka_igw" {
