@@ -35,11 +35,6 @@ Parameters:
     Type: String
     Default: 10.0.2.0/24
 
-  # KeyName:
-  #   Description: Name of an existing EC2 KeyPair to enable SSH access to the instance
-  #   Type: AWS::EC2::KeyPair::KeyName
-  #   ConstraintDescription: must be the name of an existing EC2 KeyPair.
-
   InstanceType:
     Description: EC2 instance type
     Type: String
@@ -60,63 +55,46 @@ Parameters:
 # 7. Transform (optional)
 # 8. Resources (required)
 Resources:
-  # EC2InstanceProducer:
-  #   Type: AWS::EC2::Instance
-  #   Properties:
-  #     InstanceType: !Ref InstanceType
-  #     #KeyName: !Ref KeyName
-  #     ImageId: !Ref LatestAmiId
-  #     SubnetId: !Ref PrivateSubnet0
-  #     IamInstanceProfile: !Ref KafkaInstanceProfile
-  #     SecurityGroupIds:
-  #       - !Ref SecurityGroup
-  #     # TODO make this a common param
-  #     UserData:
-  #       Fn::Base64: |
-  #         #!/bin/bash
-
-  #         exec > >(tee /var/log/user-data.log /dev/console) 2>&1
-  #         cat /etc/os-release
-
-  #         echo "hello world"
-  #         echo "updating yum"
-  #         sudo yum update -y
-  #         echo "installing java"
-  #         sudo yum install -y java-17-amazon-corretto wget tar
-  #         echo "downloading + extracting kafka"
-  #         wget https://archive.apache.org/dist/kafka/4.4.0/kafka_2.13-4.4.0.tgz
-  #         tar -xzf kafka_2.13-4.4.0.tgz
-  #         mv kafka_2.13-4.4.0 kafka
-
-  # EC2InstanceConsumer:
-  #   Type: AWS::EC2::Instance
-  #   Properties:
-  #     InstanceType: !Ref InstanceType
-  #     #KeyName: !Ref KeyName
-  #     ImageId: !Ref LatestAmiId
-  #     SubnetId: !Ref PrivateSubnet0
-  #     IamInstanceProfile: !Ref KafkaInstanceProfile
-  #     SecurityGroupIds:
-  #       - !Ref SecurityGroup
-  #     UserData:
-  #       Fn::Base64: |
-  #         #!/bin/bash
-
-  #         exec > >(tee /var/log/user-data.log /dev/console) 2>&1
-  #         cat /etc/os-release
-
-  #         echo "hello world"
-  #         echo "updating yum"
-  #         sudo yum update -y
-  #         echo "installing java"
-  #         sudo yum install -y java-17-amazon-corretto wget tar
-  #         echo "downloading + extracting kafka"
-  #         wget https://archive.apache.org/dist/kafka/4.4.0/kafka_2.13-4.4.0.tgz
-  #         tar -xzf kafka_2.13-4.4.0.tgz
-  #         mv kafka_2.13-4.4.0 kafka
-
-  EC2InstanceBroker:
+  EC2InstanceConsumer-rualo:
     Type: AWS::EC2::Instance
+    DependsOn:
+      - PublicRoute
+      - PublicSubnetRouteTableAssociation0
+      - PrivateSubnetRouteTableAssociation0
+      - InboundHTTPNACLEntry
+      - OutboundNACLEntry
+      - PublicSubnetNACLAssociation0
+      - PrivateSubnetNACLAssociation0
+      - PrivateRouteToInternet0
+      - KafkaSelfIngress
+      - KafkaSelfEgress
+    Properties:
+      InstanceType: !Ref InstanceType
+      ImageId: !Ref LatestAmiId
+      SubnetId: !Ref PrivateSubnet0
+      IamInstanceProfile: !Ref KafkaInstanceProfile
+      SecurityGroupIds:
+        - !Ref SecurityGroup
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+
+          exec > >(tee /var/log/user-data.log /dev/console) 2>&1
+          cat /etc/os-release
+
+          echo "hello world"
+          echo "updating yum"
+          sudo yum update -y
+          echo "installing java"
+          sudo yum install -y java-17-amazon-corretto wget tar
+          echo "downloading + extracting kafka"
+          wget https://archive.apache.org/dist/kafka/4.4.0/kafka_2.13-4.4.0.tgz
+          tar -xzf kafka_2.13-4.4.0.tgz
+          mv kafka_2.13-4.4.0 kafka
+
+  EC2InstanceProducerBroker-rualo:
+    Type: AWS::EC2::Instance
+    DependsOn:
     # ensure networking is complete before
     # trying to download kafka
     DependsOn:
@@ -128,10 +106,11 @@ Resources:
       - PublicSubnetNACLAssociation0
       - PrivateSubnetNACLAssociation0
       - PrivateRouteToInternet0
+      - KafkaSelfIngress
+      - KafkaSelfEgress
 
     Properties:
       InstanceType: !Ref InstanceType
-      #KeyName: !Ref KeyName
       ImageId: !Ref LatestAmiId
       SubnetId: !Ref PrivateSubnet0
       IamInstanceProfile: !Ref KafkaInstanceProfile
@@ -182,14 +161,37 @@ Resources:
     Properties:
       VpcId: !Ref VPC
       GroupDescription: SG to allow SSH access via port 22
-      SecurityGroupIngress:
+      SecurityGroupEgress:
         - IpProtocol: tcp
-          FromPort: "22"
-          ToPort: "22"
+          FromPort: 443
+          ToPort: 443
           CidrIp: "0.0.0.0/0"
+          Description: "for SSM connection"
       Tags:
         - Key: Name
-          Value: SSH-SG
+          Value: sec-group-rualo
+
+  # allow inter-security-group comms
+  # through SourceSecurityGroupId
+  KafkaSelfIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      IpProtocol: tcp
+      SourceSecurityGroupId: !Ref SecurityGroup
+      FromPort: 9092
+      ToPort: 9092
+      Description: "internal kafka communication inbound"
+
+  # allow inter-security-group comms
+  # through DestinationSecurityGroupId
+  KafkaSelfEgress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      IpProtocol: tcp
+      DestinationSecurityGroupId: !Ref SecurityGroup
+      FromPort: 9092
+      ToPort: 9092
+      Description: "internal kafka communication inbound"
 
   VPC:
     Type: AWS::EC2::VPC
