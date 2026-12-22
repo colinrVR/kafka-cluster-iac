@@ -54,7 +54,7 @@ module "vpc" {
       from_port   = 443
       to_port     = 443
       protocol    = "tcp"
-      cidr_block  = "0.0.0.0/0"
+      cidr_block  = var.private_subnet_cidr
       description = "allow from private subnet"
     }
   ]

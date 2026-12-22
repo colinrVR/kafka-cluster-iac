@@ -55,14 +55,18 @@ Parameters:
 # 7. Transform (optional)
 # 8. Resources (required)
 Resources:
-  EC2InstanceConsumer-rualo:
+  EC2InstanceConsumerRualo:
     Type: AWS::EC2::Instance
     DependsOn:
       - PublicRoute
       - PublicSubnetRouteTableAssociation0
       - PrivateSubnetRouteTableAssociation0
-      - InboundHTTPNACLEntry
-      - OutboundNACLEntry
+      - PublicInboundHTTPNACLEntry
+      - PublicInboundEphemeralNACLEntry
+      - PublicOutboundHTTPNACLEntry
+      - PublicOutboundEphemeralNACLEntry
+      - PrivateInboundEphemeralNACLEntry
+      - PrivateOutboundHTTPNACLEntry
       - PublicSubnetNACLAssociation0
       - PrivateSubnetNACLAssociation0
       - PrivateRouteToInternet0
@@ -92,7 +96,7 @@ Resources:
           tar -xzf kafka_2.13-4.4.0.tgz
           mv kafka_2.13-4.4.0 kafka
 
-  EC2InstanceProducerBroker-rualo:
+  EC2InstanceProducerBrokerRualo:
     Type: AWS::EC2::Instance
     DependsOn:
     # ensure networking is complete before
@@ -101,8 +105,12 @@ Resources:
       - PublicRoute
       - PublicSubnetRouteTableAssociation0
       - PrivateSubnetRouteTableAssociation0
-      - InboundHTTPNACLEntry
-      - OutboundNACLEntry
+      - PublicInboundHTTPNACLEntry
+      - PublicInboundEphemeralNACLEntry
+      - PublicOutboundHTTPNACLEntry
+      - PublicOutboundEphemeralNACLEntry
+      - PrivateInboundEphemeralNACLEntry
+      - PrivateOutboundHTTPNACLEntry
       - PublicSubnetNACLAssociation0
       - PrivateSubnetNACLAssociation0
       - PrivateRouteToInternet0
@@ -177,6 +185,7 @@ Resources:
     Type: AWS::EC2::SecurityGroupIngress
     Properties:
       IpProtocol: tcp
+      GroupId: !Ref SecurityGroup
       SourceSecurityGroupId: !Ref SecurityGroup
       FromPort: 9092
       ToPort: 9092
@@ -185,9 +194,10 @@ Resources:
   # allow inter-security-group comms
   # through DestinationSecurityGroupId
   KafkaSelfEgress:
-    Type: AWS::EC2::SecurityGroupIngress
+    Type: AWS::EC2::SecurityGroupEgress
     Properties:
       IpProtocol: tcp
+      GroupId: !Ref SecurityGroup
       DestinationSecurityGroupId: !Ref SecurityGroup
       FromPort: 9092
       ToPort: 9092
@@ -301,7 +311,7 @@ Resources:
       SubnetId: !Ref PublicSubnet0
       RouteTableId: !Ref PublicRouteTable
 
-  NACL:
+  PublicNACL:
     Type: AWS::EC2::NetworkAcl
     Properties:
       VpcId: !Ref VPC
@@ -316,37 +326,116 @@ Resources:
             - - !Ref VPCName
               - -public-nacl
 
-  # TODO not allow everything?
-  InboundHTTPNACLEntry:
+  # allow from private subnet
+  PublicInboundHTTPNACLEntry:
     Type: AWS::EC2::NetworkAclEntry
     Properties:
-      NetworkAclId: !Ref NACL
+      NetworkAclId: !Ref PublicNACL
       RuleNumber: 100
-      Protocol: -1
+      Protocol: 6
       RuleAction: allow
-      CidrBlock: 0.0.0.0/0
+      Egress: false
+      CidrBlock: !Ref PrivateSubnetCIDR
+      PortRange:
+        From: 443
+        To: 443
 
-  OutboundNACLEntry:
+  # allow from internet
+  PublicInboundEphemeralNACLEntry:
     Type: AWS::EC2::NetworkAclEntry
     Properties:
-      NetworkAclId: !Ref NACL
-      RuleNumber: 100
-      Protocol: -1
-      Egress: true
+      NetworkAclId: !Ref PublicNACL
+      RuleNumber: 110
+      Protocol: 6
       RuleAction: allow
+      Egress: false
       CidrBlock: 0.0.0.0/0
+      PortRange:
+        From: 1024
+        To: 65535
+
+  # allow to internet
+  PublicOutboundHTTPNACLEntry:
+    Type: AWS::EC2::NetworkAclEntry
+    Properties:
+      NetworkAclId: !Ref PublicNACL
+      RuleNumber: 100
+      Protocol: 6
+      RuleAction: allow
+      Egress: true
+      CidrBlock: 0.0.0.0/0
+      PortRange:
+        From: 443
+        To: 443
+
+  # allow nat gateway to private subnet
+  PublicOutboundEphemeralNACLEntry:
+    Type: AWS::EC2::NetworkAclEntry
+    Properties:
+      NetworkAclId: !Ref PublicNACL
+      RuleNumber: 110
+      Protocol: 6
+      RuleAction: allow
+      Egress: true
+      CidrBlock: !Ref PrivateSubnetCIDR
+      PortRange:
+        From: 1024
+        To: 65535
 
   PublicSubnetNACLAssociation0:
     Type: AWS::EC2::SubnetNetworkAclAssociation
     Properties:
       SubnetId: !Ref PublicSubnet0
-      NetworkAclId: !Ref NACL
+      NetworkAclId: !Ref PublicNACL
+
+  PrivateNACL:
+    Type: AWS::EC2::NetworkAcl
+    Properties:
+      VpcId: !Ref VPC
+      Tags:
+        - Key: Application
+          Value: !Ref AWS::StackName
+        - Key: Network
+          Value: Private
+        - Key: Name
+          Value: !Join
+            - ""
+            - - !Ref VPCName
+              - -private-nacl
+
+  # allow to nat gateway
+  PrivateInboundEphemeralNACLEntry:
+    Type: AWS::EC2::NetworkAclEntry
+    Properties:
+      NetworkAclId: !Ref PrivateNACL
+      RuleNumber: 100
+      Protocol: 6
+      RuleAction: allow
+      Egress: false
+      CidrBlock: 0.0.0.0/0
+      PortRange:
+        From: 1024
+        To: 65535
+
+  # allow from nat gateway
+  PrivateOutboundHTTPNACLEntry:
+    Type: AWS::EC2::NetworkAclEntry
+    Properties:
+      NetworkAclId: !Ref PrivateNACL
+      RuleNumber: 100
+      Protocol: 6
+      Egress: true
+      RuleAction: allow
+      CidrBlock: 0.0.0.0/0
+      PortRange:
+        From: 443
+        To: 443
 
   PrivateSubnetNACLAssociation0:
     Type: AWS::EC2::SubnetNetworkAclAssociation
     Properties:
       SubnetId: !Ref PrivateSubnet0
-      NetworkAclId: !Ref NACL
+      NetworkAclId: !Ref PrivateNACL
 
   # required w NAT gateway
   ElasticIP0:
@@ -388,26 +477,16 @@ Resources:
 
 # 9. Output
 Outputs:
-  # ProducerId:
-  #   Description: ID of Producer instance
-  #   Value: !Ref EC2InstanceProducer
-
-  # ConsumerId:
-  #   Description: ID of Consumer instance
-  #   Value: !Ref EC2InstanceConsumer
+  ConsumerId:
+    Description: ID of Consumer instance
+    Value: !Ref EC2InstanceConsumerRualo
 
   BrokerId:
-    Description: ID of Consumer instance
-    Value: !Ref EC2InstanceBroker
-
-  # ProducerPrivateIp:
-  #   Value: !GetAtt EC2InstanceProducer.PrivateIp
-
-  # ConsumerPrivateIp:
-  #   Value: !GetAtt EC2InstanceConsumer.PrivateIp
+    Description: ID of ProducerBroker instance
+    Value: !Ref EC2InstanceProducerBrokerRualo
 
   BrokerPrivateIp:
-    Value: !GetAtt EC2InstanceBroker.PrivateIp
+    Value: !GetAtt EC2InstanceProducerBrokerRualo.PrivateIp
 
   VPCId:
     Description: VPCId of VPC
