@@ -33,6 +33,12 @@ remove stack: `cdk destroy --profile <my-profile>`
 cd /kafka
 KAFKA_CLUSTER_ID="$(bin/kafka-storage.sh random-uuid)"
 bin/kafka-storage.sh format --standalone -t $KAFKA_CLUSTER_ID -c config/server.properties
+
+# Broker instance: update listeners and advertised.listeners in config/server.properties
+# listeners=PLAINTEXT://0.0.0.0:9092,CONTROLLER://localhost:9093
+# advertised.listeners=PLAINTEXT://<broker-private-ip>:9092,CONTROLLER://localhost:9093
+
+# start server
 sudo bin/kafka-server-start.sh config/server.properties
 ```
 3. Open another terminal session. This will be the producer. Create a topic:
@@ -49,7 +55,7 @@ sudo bin/kafka-server-start.sh config/server.properties
 
 7. Open another terminal session. This will be the consumer.
 `cd /kafka`
-`bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic hello-world --from-beginning`
+`bin/kafka-console-consumer.sh --bootstrap-server <broker-private-ip>:9092 --topic hello-world --from-beginning`
 
 # Notes
 
