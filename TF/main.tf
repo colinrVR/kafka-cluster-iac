@@ -9,6 +9,9 @@ module "vpc" {
   private_subnets = [var.private_subnet_cidr]
   public_subnets  = [var.public_subnet_cidr]
 
+  private_subnet_names = ["private-subnet"]
+  public_subnet_names  = ["public-subnet"]
+
   # Network ACL
   private_dedicated_network_acl = true
   private_inbound_acl_rules = [
@@ -90,26 +93,6 @@ module "security_group" {
   }
 }
 
-# IAM role
-# module "iam_role" {
-#   source                  = "terraform-aws-modules/iam/aws//modules/iam-role"
-#   name                    = "KafkaInstanceRole"
-#   create_instance_profile = true
-#   trust_policy_permissions = {
-#     EC2 = {
-#       actions = ["sts:AssumeRole"]
-#       principals = [{
-#         type        = "Service"
-#         identifiers = ["ec2.amazonaws.com"]
-#       }]
-#     }
-
-#     policies = {
-#       SSM = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
-#     }
-#   }
-# }
-
 resource "aws_iam_role" "kafka_ec2_role" {
   name = "kafka_ec2_role"
   assume_role_policy = jsonencode({
@@ -144,13 +127,6 @@ data "aws_ami" "amzn-linux-2023-ami" {
   }
 }
 
-# variable "ami_id" {
-#   description = "latest AMI ID"
-#   type        = string
-#   default     = "/aws/service/ami-amazon-linux-latest/amzn2-ami-hvm-x86_64-gp2"
-# }
-
-
 # EC2 Instance
 resource "aws_instance" "kafka_instance" {
   ami           = data.aws_ami.amzn-linux-2023-ami.id
@@ -181,109 +157,3 @@ resource "aws_instance" "kafka_instance" {
 
   depends_on = [module.vpc, module.security_group, aws_iam_role_policy_attachment.kafka_ssm]
 }
-
-
-
-# Internet Gateway
-# resource "aws_internet_gateway" "kafka_igw" {
-#   vpc_id = aws_vpc.kafka_vpc.id
-
-#   tags = {
-#     Name = "kafka-internet-gateway"
-#   }
-# }
-
-
-# Public Subnets
-# resource "aws_subnet" "public_subnet" {
-#   vpc_id                  = aws_vpc.kafka_vpc.id
-#   cidr_block              = var.public_subnet_cidr
-#   availability_zone       = "us-east-1a"
-#   map_public_ip_on_launch = true
-
-#   tags = {
-#     Name = "kafka-public-subnet-a"
-#   }
-# }
-
-# resource "aws_subnet" "private_subnet" {
-#   vpc_id            = aws_vpc.kafka_vpc.id
-#   cidr_block        = var.private_subnet_cidr
-#   availability_zone = "us-east-1b"
-
-#   tags = {
-#     Name = "kafka-public-subnet-b"
-#   }
-# }
-
-# Internet Gateway
-# resource "aws_internet_gateway" "kafka_igw" {
-#   vpc_id = aws_vpc.kafka_vpc.id
-
-#   tags = {
-#     Name = "kafka-internet-gateway"
-#   }
-# }
-
-
-# # Route Table
-# resource "aws_route_table" "public_route_table" {
-#   vpc_id = aws_vpc.kafka_vpc.id
-
-#   route {
-#     cidr_block = "0.0.0.0/0" # destination
-#     gateway_id = aws_internet_gateway.kafka_igw.id
-#   }
-
-#   tags = {
-#     Name = "kafka-public-route-table"
-#   }
-# }
-
-# # Route Table Association
-# resource "aws_route_table_association" "public_subnet_route_table_assoc" {
-#   subnet_id      = aws_subnet.public_subnet.id
-#   route_table_id = aws_route_table.public_route_table.id
-# }
-
-
-# Security Group
-
-
-# resource "aws_security_group" "kafka_sg" {
-#   name        = "kafka-security-group"
-#   description = "SG to allow SSH access via port 22"
-#   vpc_id      = aws_vpc.kafka_vpc.id
-
-#   # SSH access
-#   ingress {
-#     from_port   = 22
-#     to_port     = 22
-#     protocol    = "tcp"
-#     cidr_blocks = ["0.0.0.0/0"]
-#   }
-
-#   tags = {
-#     Name = "kafka-sg"
-#   }
-# }
-
-# # Elastic IP
-# resource "aws_eip" "elastic_ip" {
-#   domain = "vpc"
-# }
-
-# # NAT Gateway
-# resource "aws_nat_gateway" "nat_gateway" {
-#   allocation_id = aws_eip.elastic_ip
-#   subnet_id     = aws_subnet.public_subnet.id
-
-#   tags = {
-#     Name = "gw NAT"
-#   }
-
-#   # To ensure proper ordering, it is recommended to add an explicit dependency
-#   # on the Internet Gateway for the VPC.
-#   depends_on = [aws_internet_gateway.kafka_igw]
-# }
-
