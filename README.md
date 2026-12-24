@@ -7,6 +7,8 @@ This repo contains an Apache Kafka cluster implementation in 3 languages, per th
 1. `aws cloudformation deploy --template-file CFN/template.yaml --stack-name kafka-cfn-rualo --capabilities CAPABILITY_IAM --profile <my-profile>`
 
 ## Python CDK
+To generate from CloudFormation template:
+`cdk migrate --from-path template-for-cdk.yaml --stack-name <stack-name> --language python`
 See CDK internal readme for how to generate the CloudFormation template from the CDK code.
 1. `cd CDK/kafka-stack-3`
 2. `.venv/Scripts/activate.bat`
@@ -31,13 +33,14 @@ remove stack: `cdk destroy --profile <my-profile>`
 2. Execute the following commands (once per fresh installation).
 ```bash
 cd /kafka
-KAFKA_CLUSTER_ID="$(bin/kafka-storage.sh random-uuid)"
-bin/kafka-storage.sh format --standalone -t $KAFKA_CLUSTER_ID -c config/server.properties
-
 # Broker instance: update listeners and advertised.listeners in config/server.properties
 # get broker private ip using `hostname -I`
+sudo vi config/server.properties
 # listeners=PLAINTEXT://0.0.0.0:9092,CONTROLLER://localhost:9093
 # advertised.listeners=PLAINTEXT://<broker-private-ip>:9092,CONTROLLER://localhost:9093
+
+KAFKA_CLUSTER_ID="$(bin/kafka-storage.sh random-uuid)"
+bin/kafka-storage.sh format --standalone -t $KAFKA_CLUSTER_ID -c config/server.properties
 
 # start server
 sudo bin/kafka-server-start.sh config/server.properties
