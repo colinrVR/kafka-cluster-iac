@@ -192,7 +192,7 @@ resource "aws_instance" "producer_broker_cr" {
   depends_on = [module.vpc, module.security_group, aws_iam_role_policy_attachment.kafka_ssm]
 
   tags = {
-    Name = "KafkaProducerBroker-rualo"
+    Name = "KafkaProducerBroker-rualo-TF"
   }
 }
 
@@ -226,6 +226,6 @@ resource "aws_instance" "consumer_cr" {
   depends_on = [module.vpc, module.security_group, aws_iam_role_policy_attachment.kafka_ssm]
 
   tags = {
-    Name = "KafkaConsumer-rualo"
+    Name = "KafkaConsumer-rualo-TF"
   }
 }

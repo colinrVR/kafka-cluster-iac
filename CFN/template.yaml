@@ -98,7 +98,6 @@ Resources:
 
   EC2InstanceProducerBrokerRualo:
     Type: AWS::EC2::Instance
-    DependsOn:
     # ensure networking is complete before
     # trying to download kafka
     DependsOn:
