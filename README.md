@@ -61,6 +61,10 @@ sudo bin/kafka-server-start.sh config/server.properties
 `cd /kafka`
 `bin/kafka-console-consumer.sh --bootstrap-server <broker-private-ip>:9092 --topic hello-world --from-beginning`
 
+## View Secret
+inside an EC2 instance:
+`SECRET=$(aws secretsmanager get-secret-value --secret-id kafka/credentials --region us-east-1 --query SecretString --output text)`
+
 # Notes
 
 - adding `sudo` allowed the user-data commands to work
@@ -135,3 +139,4 @@ verify EC2 sec group
 - https://medium.com/@shivaedu33/self-hosting-apache-kafka-on-ec2-using-kraft-mode-with-a-domain-ccd65faca3dd
 - https://cloudkatha.com/attach-an-iam-role-to-an-ec2-instance-with-cloudformation/
 - https://dev.to/sagarlakshmipathy/apache-kafka-on-amazon-linux-ec2-579j
+- https://developer.hashicorp.com/terraform/language/manage-sensitive-data/ephemeral

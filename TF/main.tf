@@ -171,23 +171,7 @@ resource "aws_instance" "producer_broker_cr" {
 
   iam_instance_profile = aws_iam_instance_profile.kafka.name
 
-  user_data_base64 = base64encode(<<-EOF
-    #!/bin/bash
-
-    exec > >(tee /var/log/user-data.log /dev/console) 2>&1
-    cat /etc/os-release
-
-    echo "hello world"
-    echo "updating yum"
-    sudo yum update -y
-    echo "installing java"
-    sudo yum install -y java-17-amazon-corretto wget tar
-    echo "downloading + extracting kafka"
-    wget https://archive.apache.org/dist/kafka/4.4.0/kafka_2.13-4.4.0.tgz
-    tar -xzf kafka_2.13-4.4.0.tgz
-    mv kafka_2.13-4.4.0 kafka
-  EOF
-  )
+  user_data_base64 = base64encode(file("../scripts/install-kafka.sh"))
 
   depends_on = [module.vpc, module.security_group, aws_iam_role_policy_attachment.kafka_ssm]
 
@@ -205,23 +189,7 @@ resource "aws_instance" "consumer_cr" {
 
   iam_instance_profile = aws_iam_instance_profile.kafka.name
 
-  user_data_base64 = base64encode(<<-EOF
-    #!/bin/bash
-
-    exec > >(tee /var/log/user-data.log /dev/console) 2>&1
-    cat /etc/os-release
-
-    echo "hello world"
-    echo "updating yum"
-    sudo yum update -y
-    echo "installing java"
-    sudo yum install -y java-17-amazon-corretto wget tar
-    echo "downloading + extracting kafka"
-    wget https://archive.apache.org/dist/kafka/4.4.0/kafka_2.13-4.4.0.tgz
-    tar -xzf kafka_2.13-4.4.0.tgz
-    mv kafka_2.13-4.4.0 kafka
-  EOF
-  )
+  user_data_base64 = base64encode(file("../scripts/install-kafka.sh"))
 
   depends_on = [module.vpc, module.security_group, aws_iam_role_policy_attachment.kafka_ssm]
 
