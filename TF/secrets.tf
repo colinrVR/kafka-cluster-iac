@@ -1,5 +1,9 @@
 resource "aws_secretsmanager_secret" "kafka" {
-  name = "kafka/credentials"
+  name = "rualo/credentials"
+  # permanently delete secret on terraform destroy,
+  # rather than putting it in "pending deletion".
+  # default is 30days
+  recovery_window_in_days = 0
 }
 
 # terraform does not store information about
@@ -25,7 +29,7 @@ resource "aws_iam_role_policy" "kafka_secrets" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid      = "AllowKafkaSecretRead"
+        Sid      = "AllowKafkaSecretReadRualo"
         Effect   = "Allow"
         Action   = ["secretsmanager:GetSecretValue"]
         Resource = aws_secretsmanager_secret.kafka.arn

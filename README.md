@@ -65,6 +65,12 @@ sudo bin/kafka-server-start.sh config/server.properties
 inside an EC2 instance:
 `SECRET=$(aws secretsmanager get-secret-value --secret-id kafka/credentials --region us-east-1 --query SecretString --output text)`
 
+view a deleted (pending) secret
+`aws secretsmanager list-secrets --include-planned-deletion --profile $AWS_PROFILE --query 'SecretList[].{Name:Name,DeletedDate:DeletedDate}' --output table`
+
+permanently delete a secret
+`aws secretsmanager delete-secret --secret-id kafka/credentials --force-delete-without-recovery --profile $AWS_PROFILE`
+
 # Notes
 
 - adding `sudo` allowed the user-data commands to work
