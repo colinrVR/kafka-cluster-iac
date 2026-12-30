@@ -35,35 +35,37 @@ remove stack: `cdk destroy --profile <my-profile>`
 cd /kafka
 # Broker instance: update listeners and advertised.listeners in config/server.properties
 # get broker private ip using `hostname -I`
-sudo vi config/server.properties
+# sudo vi config/server.properties
 # listeners=PLAINTEXT://0.0.0.0:9092,CONTROLLER://localhost:9093
 # advertised.listeners=PLAINTEXT://<broker-private-ip>:9092,CONTROLLER://localhost:9093
 
-KAFKA_CLUSTER_ID="$(bin/kafka-storage.sh random-uuid)"
-bin/kafka-storage.sh format --standalone -t $KAFKA_CLUSTER_ID -c config/server.properties
+# KAFKA_CLUSTER_ID="$(bin/kafka-storage.sh random-uuid)"
+# bin/kafka-storage.sh format --standalone -t $KAFKA_CLUSTER_ID -c config/server.properties
 
 # start server
-sudo bin/kafka-server-start.sh config/server.properties
+# sudo bin/kafka-server-start.sh config/server.properties
 ```
-3. Open another terminal session. This will be the producer. Create a topic:
+<!-- 3. Open another terminal session. This will be the producer. Create a topic:
 `cd /kafka`
-`bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --topic hello-world --partitions 1 --replication-factor 1`
+`bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --topic <topic-name> --partitions 1 --replication-factor 1` -->
 
 4. verify the topic:
-`bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic hello-world`
+`bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic <topic-name>`
 
-5. In the producer terminal:
-`bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic hello-world`
+<!-- 5. In the producer terminal:
+`bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic <topic-name>` -->
 
 6. type some test messages, pressing Enter after each
 
 7. Open another terminal session. This will be the consumer.
 `cd /kafka`
-`bin/kafka-console-consumer.sh --bootstrap-server <broker-private-ip>:9092 --topic hello-world --from-beginning`
+`bin/kafka-console-consumer.sh --bootstrap-server <broker-private-ip>:9092 --topic <topic-name> --from-beginning`
+8. In the consumer node, save the secret to a variable (see below). Use that as the topic to subscribe to for step 7.
+9. In the consumer node, use `$(cut -d '=' -f 2- /tmp/broker_ip.txt)` in place of `<broker-private-ip>` for step 7.
 
 ## View Secret
 inside an EC2 instance:
-`SECRET=$(aws secretsmanager get-secret-value --secret-id kafka/credentials --region us-east-1 --query SecretString --output text)`
+`SECRET=$(aws secretsmanager get-secret-value --secret-id rualo/credentials-03 --region us-east-1 --query SecretString --output text)`
 
 view a deleted (pending) secret
 `aws secretsmanager list-secrets --include-planned-deletion --profile $AWS_PROFILE --query 'SecretList[].{Name:Name,DeletedDate:DeletedDate}' --output table`
@@ -137,6 +139,9 @@ verify NAT gateway availability
 
 verify EC2 sec group
 `aws ec2 describe-security-groups --group-ids sg-06fad6e3733038e06 --profile AWSAdministratorAccess-909698979753 --query 'SecurityGroups[].{Ingress:ipPermissions,Egress:IpPermissionsEgress}'`
+
+save text value to some new bash var
+`HI=$(cut -d '=' -f 2- /tmp/broker_ip.txt)`
 
 # Resources
 - https://www.simplilearn.com/tutorials/aws-tutorial/aws-cloudformation

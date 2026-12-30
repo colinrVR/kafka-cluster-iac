@@ -1,5 +1,5 @@
 resource "aws_secretsmanager_secret" "kafka" {
-  name = "rualo/credentials"
+  name = "rualo/credentials-03"
   # permanently delete secret on terraform destroy,
   # rather than putting it in "pending deletion".
   # default is 30days
@@ -9,7 +9,8 @@ resource "aws_secretsmanager_secret" "kafka" {
 # terraform does not store information about
 # ephemeral resources in state or plan files
 ephemeral "random_password" "password" {
-  length = 16
+  length  = 16
+  special = false # restrict to A-Z, a-z, 0-9
 }
 
 

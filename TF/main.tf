@@ -171,7 +171,8 @@ resource "aws_instance" "producer_broker_cr" {
 
   iam_instance_profile = aws_iam_instance_profile.kafka.name
 
-  user_data_base64 = base64encode(file("../scripts/install-kafka.sh"))
+  user_data_base64            = base64encode(file("../scripts/producer.sh"))
+  user_data_replace_on_change = true
 
   depends_on = [module.vpc, module.security_group, aws_iam_role_policy_attachment.kafka_ssm]
 
@@ -189,7 +190,9 @@ resource "aws_instance" "consumer_cr" {
 
   iam_instance_profile = aws_iam_instance_profile.kafka.name
 
-  user_data_base64 = base64encode(file("../scripts/install-kafka.sh"))
+  user_data = templatefile("../scripts/consumer.sh",
+  { broker_ip = aws_instance.producer_broker_cr.private_ip })
+  user_data_replace_on_change = true
 
   depends_on = [module.vpc, module.security_group, aws_iam_role_policy_attachment.kafka_ssm]
 
