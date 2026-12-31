@@ -7,14 +7,14 @@ phases:
       - pwd
   build:
     commands:
-      - echo "Entered the build phase...""
+      - echo "Entered the build phase..."
       - terraform init
       - terraform validate
       - echo "Terraform validate completed successfully"
       - terraform plan -out=tfplan -input=false
       - echo "Terraform plan completed successfully"
     finally:
-      - echo Exiting the build phase...
+      - echo "Exiting the build phase..."
   post_build:
     commands:
       - echo "Entered the post_build phase..."
