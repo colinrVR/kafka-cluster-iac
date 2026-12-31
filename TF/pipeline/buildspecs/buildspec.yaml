@@ -5,6 +5,8 @@ phases:
     commands:
       - terraform version
       - pwd
+      - ls -lAH
+      - cd TF # enter terraform dir where kafka infra lives
   build:
     commands:
       - echo "Entered the build phase..."
