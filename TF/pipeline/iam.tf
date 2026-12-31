@@ -62,7 +62,7 @@ data "aws_iam_policy_document" "codepipeline_policy" {
       "codebuild:StartBuild",
     ]
 
-    resources = [aws_codebuild_project.codeBuild.arn]
+    resources = [aws_codebuild_project.codeBuild.arn, aws_codebuild_project.codeDeploy.arn]
   }
 }
 
@@ -138,6 +138,10 @@ data "aws_iam_policy_document" "codebuild_policy" {
 
   # codebuild build stage needs kafka-infrastructure read perms
   # codebuild deploy stage needs kafka-infrastructure read/write perms
+  # ec2 describe*, run/terminate instances, create/delete tags, create/delete sec groups...
+  # iam create/delete/get role, attach/detach role policy, create/get/delete instance profile...
+  # iam passrole
+  # secretsmanager create/describe/delete secret, put/get secret value...
   # ...
   statement {
     effect    = "Allow"
