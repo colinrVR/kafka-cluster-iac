@@ -1,0 +1,30 @@
+version: 0.2
+
+phases:
+  pre_build:
+    commands:
+      - terraform version
+      - pwd
+      - ls -lAH
+      - cd TF # enter terraform dir where kafka infra lives
+  build:
+    commands:
+      - echo "Entered the build phase..."
+      - terraform init
+      - terraform apply -input=false -auto-approve tfplan
+  post_build:
+    commands:
+      - echo "Generating Terraform outputs..."
+      - terraform output -json > terraform_outputs.json
+      - echo "Outputs saved"
+      - echo "Deployment Summary:"
+      - terraform output
+    finally:
+      - ls -lAH
+      - echo "Deploy completed"
+
+artifacts:
+  base-directory: TF
+  files:
+    - terraform_outputs.json
+  name: TerraformDeployArtifact
