@@ -25,7 +25,7 @@ resource "aws_codebuild_project" "codeBuild" {
   }
   source {
     type      = "CODEPIPELINE"
-    buildspec = "pipeline/buildspecs/buildspec.yaml"
+    buildspec = "TF/pipeline/buildspecs/buildspec.yaml"
   }
 }
 
