@@ -23,7 +23,7 @@ phases:
       - terraform show tfplan > plan_output.txt
       - echo "Plan output saved to plan_output.txt"
     finally:
-      - "Build completed"
+      - echo "Build completed"
 
 artifacts:
   files:
