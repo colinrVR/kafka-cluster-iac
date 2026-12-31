@@ -1,0 +1,24 @@
+phases:
+  build:
+    commands:
+      - echo "Entered the build phase...""
+      - terraform init
+      - terraform validate
+      - echo "Terraform validate completed successfully"
+      - terraform plan -out=tfplan -input=false
+      - echo "Terraform plan completed successfully"
+    finally:
+      - echo Exiting the build phase...
+  post_build:
+    commands:
+      - echo "Entered the post_build phase..."
+      - terraform show tfplan > plan_output.txt
+      - echo "Plan output saved to plan_output.txt"
+    finally:
+      - "Build completed"
+
+artifacts:
+  files:
+    - tfplan
+    - plan_output.txt
+  name: TerraformPlanArtifact
